@@ -89,7 +89,7 @@ func LocateCustomerTable(client db.StoreClient) (*CustomerTable, error) {
 		col: col,
 	}
 
-	err := tbl.Initialize(col)
+	err := tbl.Initialize(col, table.WithGapResync())
 	if err != nil {
 		return nil, err
 	}

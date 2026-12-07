@@ -311,6 +311,31 @@ func newExternalHandler(apiDocsEnabled bool, gw, rs http.Handler, newApiDocs fun
 	})
 }
 
+// healthCheck serves check as a probe: 200 when it returns nil, 503 with
+// its error otherwise. The error names collections and the last stream
+// error, which is fine because probes are served only on the internal API
+// port (APIPort), never on the external gateway.
+func healthCheck(check func() error) func(http.ResponseWriter, *http.Request, map[string]string) {
+	return func(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
+		if err := check(); err != nil {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}
+}
+
+// readyz reports whether this process's change streams are current: it
+// fails while a watch is resyncing or failed, when the in-memory routes,
+// roles and caches may be stale. Using it as a readiness probe is an
+// option that stays off until the service owners decide, because both
+// choices cost something. On, it fails closed: in a resync shared by every
+// replica (a database outage past the resume budget), all replicas answer
+// 503 together and the service has no endpoints. Off, replicas keep
+// serving from what they hold, so a key revoked during the outage keeps
+// working until the stream catches up.
+var readyz = healthCheck(db.WatchesReady)
+
 func startServerContext(ctx context.Context, serverCtx *model.GrpcServerContext, rateLimits config.RateLimitsConfig, aliases config.ResourceAliasesConfig, apiDocsEnabled bool) {
 	go func() {
 		lis, err := net.Listen("tcp", GrpcPort)
@@ -319,6 +344,13 @@ func startServerContext(ctx context.Context, serverCtx *model.GrpcServerContext,
 		}
 		log.Panic(serverCtx.Server.Serve(lis))
 	}()
+
+	// readiness is served on the internal API port only,
+	// never on the external gateway
+	err := serverCtx.Mux.HandlePath(http.MethodGet, "/readyz", readyz)
+	if err != nil {
+		log.Panicf("failed to register readiness handler: %s", err)
+	}
 
 	go func() {
 		lis, err := net.Listen("tcp", APIPort)

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -69,6 +70,43 @@ func TestExternalHandlerApiDocs(t *testing.T) {
 			}
 			if tc.want == "apidocs" && oa.authHeader != "" {
 				t.Fatalf("apidocs server received auth context header %q", oa.authHeader)
+			}
+		})
+	}
+}
+
+func TestReadyzWithoutWatches(t *testing.T) {
+	// no change stream is registered in this test process, so every
+	// watch is trivially ready
+	w := httptest.NewRecorder()
+	readyz(w, httptest.NewRequest(http.MethodGet, "/readyz", nil), nil)
+	if w.Code != http.StatusOK {
+		t.Errorf("readyz status = %d, want %d: %s", w.Code, http.StatusOK, w.Body.String())
+	}
+}
+
+func TestHealthCheck(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		wantCode int
+		wantBody string
+	}{
+		{"check passes", nil, http.StatusOK, ""},
+		{"check fails", errors.New("change streams not ready: auth-gateway.routes StreamFailed"),
+			http.StatusServiceUnavailable, "change streams not ready: auth-gateway.routes StreamFailed\n"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := healthCheck(func() error { return tc.err })
+			w := httptest.NewRecorder()
+			h(w, httptest.NewRequest(http.MethodGet, "/readyz", nil), nil)
+			if w.Code != tc.wantCode {
+				t.Errorf("status = %d, want %d", w.Code, tc.wantCode)
+			}
+			if got := w.Body.String(); got != tc.wantBody {
+				t.Errorf("body = %q, want %q", got, tc.wantBody)
 			}
 		})
 	}

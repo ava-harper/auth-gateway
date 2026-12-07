@@ -270,7 +270,7 @@ func LocateIdentityProviderTable(client db.StoreClient) (*IdentityProviderTable,
 	}
 
 	// Initialize the embedded Table with the same collection
-	err := tbl.Initialize(col)
+	err := tbl.Initialize(col, table.WithGapResync())
 	if err != nil {
 		return nil, err
 	}

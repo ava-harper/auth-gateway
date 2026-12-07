@@ -67,7 +67,7 @@ func (t *OrgUnitTable) FindByTenant(ctx context.Context, tenant, ouId string) ([
 
 func (t *OrgUnitTable) StartEventLogger() error {
 	logger := db.NewEventLogger[OrgUnitKey, OrgUnitEntry](t.col, nil)
-	return logger.Start(context.Background())
+	return logger.Start(context.Background(), recordEventGap(OrgUnitCollectionName))
 }
 
 func GetOrgUnitTable() (*OrgUnitTable, error) {
@@ -88,7 +88,7 @@ func LocateOrgUnitTable(client db.StoreClient) (*OrgUnitTable, error) {
 		col: col,
 	}
 
-	err := tbl.Initialize(col)
+	err := tbl.Initialize(col, table.WithGapResync())
 	if err != nil {
 		return nil, err
 	}

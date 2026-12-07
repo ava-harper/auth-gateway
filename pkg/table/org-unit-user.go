@@ -87,7 +87,7 @@ func (t *OrgUnitUserTable) CountByOrgUnitId(ctx context.Context, orgUnitId strin
 
 func (t *OrgUnitUserTable) StartEventLogger() error {
 	logger := db.NewEventLogger[OrgUnitUserKey, OrgUnitUser](t.col, nil)
-	return logger.Start(context.Background())
+	return logger.Start(context.Background(), recordEventGap(OrgUnitUserCollectionName))
 }
 
 func GetOrgUnitUserTable() (*OrgUnitUserTable, error) {
@@ -109,7 +109,7 @@ func LocateOrgUnitUserTable(client db.StoreClient) (*OrgUnitUserTable, error) {
 		col: col,
 	}
 
-	err := tbl.Initialize(col)
+	err := tbl.Initialize(col, table.WithGapResync())
 	if err != nil {
 		return nil, err
 	}

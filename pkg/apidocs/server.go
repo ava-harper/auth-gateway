@@ -84,11 +84,11 @@ func NewApiDocsServer() ApiDocsServer {
 	return &apiDocsServer{
 		local: getLocalSwaggerHandler(),
 		proxyV1: &httputil.ReverseProxy{
-			Director:     director,
+			Director:     director, //nolint:staticcheck // no-op Director; migrating to Rewrite changes forwarded headers
 			ErrorHandler: gatewayErrorHandler,
 		},
 		proxyV2: &httputil.ReverseProxy{
-			Director:     director,
+			Director:     director, //nolint:staticcheck // no-op Director; migrating to Rewrite changes forwarded headers
 			ErrorHandler: gatewayErrorHandler,
 		},
 	}

@@ -75,7 +75,7 @@ See `docs/integration/` for detailed integration guides.
 - `script/keycloak-dev-setup.sh` — provisions a development Keycloak realm to mirror tenant flows before running integration suites.
 
 ## Coding Style & Naming Conventions
-Target Go 1.24 and rely on `go fmt` for formatting; lint fixes must satisfy `golangci-lint run`. Use tabs for indentation (Go default) and keep files in UTF-8 ASCII. Package names stay lower_snake (for example, `pkg/controller`), exported identifiers use PascalCase with leading doc comments, and configuration structs mirror YAML keys in lowerCamel. Generated files in `api/` should be updated via `buf` or `protoc` pipelines, never edited manually.
+Target Go 1.26 and rely on `go fmt` for formatting; lint fixes must satisfy `golangci-lint run`. Use tabs for indentation (Go default) and keep files in UTF-8 ASCII. Package names stay lower_snake (for example, `pkg/controller`), exported identifiers use PascalCase with leading doc comments, and configuration structs mirror YAML keys in lowerCamel. Generated files in `api/` should be updated via `buf` or `protoc` pipelines, never edited manually.
 
 ## Testing Guidelines
 Prefer table-driven tests inside `_test.go` files colocated with the code. Name tests with the pattern `Test<Feature><Scenario>` and use subtests (`t.Run`) to capture edge cases. Integration flows that depend on Keycloak or MongoDB belong in `test/main.go`; gate them behind environment checks so `go test ./...` remains reliable in CI. Aim to cover error branches around tenant provisioning, controller requests, and auth flows before submitting a change.

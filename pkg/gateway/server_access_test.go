@@ -53,7 +53,7 @@ func TestGateway_RootOnlyRoutes(t *testing.T) {
 				isUserSpecific: tc.isUserSpecific,
 			})
 			gw := &gateway{
-				proxyV1: &httputil.ReverseProxy{Director: func(*http.Request) {}},
+				proxyV1: &httputil.ReverseProxy{Director: func(*http.Request) {}}, //nolint:staticcheck // mirrors the production no-op Director
 			}
 			gw.authenticateRequest = func(*http.Request) (*common.AuthInfo, error) {
 				return &common.AuthInfo{

@@ -585,8 +585,8 @@ func New(ctx context.Context, internal bool, rateLimits config.RateLimitsConfig,
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 	}
 	// Transport for HTTP/2
-	tr2 := &http2.Transport{
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+	tr2 := &http2.Transport{ //nolint:staticcheck // kept as-is; http.Transport negotiates via ALPN instead of forcing HTTP/2
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:staticcheck // same: field of the kept http2.Transport
 	}
 
 	// Apply defaults to ensure Cleanup.Interval and MaxIdle have valid values.
@@ -628,12 +628,12 @@ func New(ctx context.Context, internal bool, rateLimits config.RateLimitsConfig,
 		rateLimiter:  rateLimiter,
 		orgUnitAlias: aliases.OrgUnitScope,
 		proxyV1: &httputil.ReverseProxy{
-			Director:     director,
+			Director:     director, //nolint:staticcheck // no-op Director; migrating to Rewrite changes forwarded headers
 			Transport:    tr1,
 			ErrorHandler: gatewayErrorHandler,
 		},
 		proxyV2: &httputil.ReverseProxy{
-			Director:     director,
+			Director:     director, //nolint:staticcheck // no-op Director; migrating to Rewrite changes forwarded headers
 			Transport:    tr2,
 			ErrorHandler: gatewayErrorHandler,
 		},
